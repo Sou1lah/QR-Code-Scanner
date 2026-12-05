@@ -25,7 +25,7 @@ const HARD_CAP_MS = 1400
 const FADE_OUT_MS = 260
 
 export function BootOverlay({ renderStartMs }: Props) {
-  const { isDark, ready } = useAppState()
+  const { isDark, ready, markBootDone } = useAppState()
   const reducedMotion = useReducedMotion()
   const accent = colors.accent
 
@@ -174,6 +174,10 @@ export function BootOverlay({ renderStartMs }: Props) {
     }
   }, [ready, reducedMotion])
 
+  useEffect(() => {
+    if (!mounted) markBootDone()
+  }, [mounted, markBootDone])
+
   if (!mounted) return null
 
   const bgColor = isDark ? '#070b14' : '#f3f6fc'
@@ -250,6 +254,7 @@ export function BootOverlay({ renderStartMs }: Props) {
 
       {/* App name and status */}
       <Text style={[styles.appName, { color: accent }]}>AMANE DZ</Text>
+      <Text style={[styles.greeting, { color: isDark ? '#eef5ff' : '#172033' }]}>Hello World</Text>
       <Text style={[styles.statusText, { color: mutedColor }]}>{statusText}</Text>
     </Animated.View>
   )
@@ -322,8 +327,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 2.2,
   },
-  statusText: {
+  greeting: {
     marginTop: 8,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  statusText: {
+    marginTop: 6,
     fontSize: 13,
     fontWeight: '500',
     letterSpacing: 0.4,

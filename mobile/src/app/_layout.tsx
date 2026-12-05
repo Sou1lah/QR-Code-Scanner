@@ -5,6 +5,7 @@ import { useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { AppProvider, useAppState } from '@/context/AppContext'
 import { BootOverlay, GlassRoot } from '@/ui'
+import { WebPhoneFrame } from '@/ui/WebPhoneFrame'
 
 void SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
   console.warn('Unable to keep the native splash screen visible.', error)
@@ -32,12 +33,14 @@ function ThemedRoot() {
 
   return (
     <ThemeProvider value={theme}>
-      <View style={styles.appContainer}>
-        <GlassRoot isDark={isDark}>
-          <AppNavigation />
-        </GlassRoot>
-        <BootOverlay renderStartMs={renderStart.current} />
-      </View>
+      <WebPhoneFrame isDark={isDark}>
+        <View style={styles.appContainer}>
+          <GlassRoot isDark={isDark}>
+            <AppNavigation />
+          </GlassRoot>
+          <BootOverlay renderStartMs={renderStart.current} />
+        </View>
+      </WebPhoneFrame>
     </ThemeProvider>
   )
 }

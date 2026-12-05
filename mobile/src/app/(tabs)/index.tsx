@@ -8,9 +8,7 @@ import {
   AppState,
   Image,
   Linking,
-  Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -26,12 +24,10 @@ import Reanimated from 'react-native-reanimated'
 import Svg, { Rect } from 'react-native-svg'
 import type { BarcodeScanningResult } from 'expo-camera'
 import {
-  ActionButton,
   AppIcon,
   AppText,
   Chip,
   colors,
-  GlassCard,
   images,
   PermissionCard,
   radius,
@@ -39,23 +35,16 @@ import {
   ScreenHeader,
   SectionTitle,
   useTabBarSpace,
-  VerdictBadge,
-  withAlpha,
   type IconName,
   type Tone,
 } from '@/ui'
 import { useAppState } from '@/context/AppContext'
+import { ResultSheet } from '@/components/ResultSheet'
 import { parsePayload } from '@/lib/parsePayload'
 import { demoPayloads } from '@/services/mock'
 import { scanPayload } from '@/services/api'
 import type { ScanResult } from '@/types/api'
 import { triggerScanResultHaptic } from '@/utils/haptics'
-
-const resultTitle = {
-  SAFE: 'Safe & Verified Payload',
-  SUSPICIOUS: 'Caution Advisory Required',
-  DANGEROUS: 'Malicious Threat Detected',
-} as const
 
 const SCAN_READ_DELAY_MS = 1200
 const VIEWFINDER_HEIGHT = 270
@@ -65,7 +54,7 @@ function ScannerScreen() {
   const isFocused = useIsFocused()
   const tabBarSpace = useTabBarSpace()
   const [permission, requestPermission, getPermission] = useCameraPermissions()
-  const { settings, addHistoryItem, isDark } = useAppState()
+  const { settings, addHistoryItem, isDark, bootDone } = useAppState()
   const [cameraEnabled, setCameraEnabled] = useState(true)
   const [torchEnabled, setTorchEnabled] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -77,7 +66,8 @@ function ScannerScreen() {
   const scanLock = useRef(false)
 
   // Active camera flag — mounted only while Home is focused, user-enabled, and permission granted
-  const cameraIsOpen = isFocused && cameraEnabled && Boolean(permission?.granted)
+  // Camera session start is heavy on the UI thread, so it waits until the boot overlay is gone
+  const cameraIsOpen = bootDone && isFocused && cameraEnabled && Boolean(permission?.granted)
 
   // Guard against double start / double stop
   const openCamera = useCallback(() => {
@@ -437,122 +427,21 @@ function ScannerScreen() {
         </View>
       </View>
 
-      <Modal visible={resultOpen && result !== null} transparent animationType="slide" onRequestClose={closeResult}>
-        {result && (
-          <View style={styles.modalBackdrop}>
-            <GlassCard
-              rounded="xl"
-              intensity={60}
-              style={[
-                styles.resultSheet,
-                !isDark && styles.resultSheetLight,
-              ]}
-            >
-              <View style={[styles.sheetHandle, !isDark && styles.sheetHandleLight]} />
-              <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={styles.resultHeading}>
-                  <View style={styles.resultCopy}>
-                    <VerdictBadge verdict={result.verdict} size="large" />
-                    <AppText variant="heading" style={[styles.resultTitle, !isDark && { color: '#0F172A' }]}>
-                      {resultTitle[result.verdict]}
-                    </AppText>
-                    <AppText variant="caption" color={isDark ? colors.textMuted : 'rgba(71,85,105,0.85)'}>
-                      Risk score: {result.score}/100
-                    </AppText>
-                  </View>
-                  <Pressable
-                    accessibilityLabel="Close result"
-                    onPress={closeResult}
-                    hitSlop={12}
-                    style={[styles.closeButton, !isDark && styles.closeButtonLight]}
-                  >
-                    <AppIcon name="close" size={20} color={isDark ? colors.textMuted : '#0F172A'} />
-                  </Pressable>
-                </View>
-
-                <AppText variant="body" style={[styles.summary, !isDark && { color: '#1E293B' }]}>
-                  {result.summary}
-                </AppText>
-
-                <GlassCard style={styles.payloadCard}>
-                  <View style={styles.payloadHeader}>
-                    <AppText variant="label" color={isDark ? colors.textMuted : 'rgba(71,85,105,0.85)'}>
-                      DECODED PAYLOAD
-                    </AppText>
-                    <Pressable accessibilityRole="button" onPress={() => void copyPayload()} style={styles.copyButton}>
-                      <AppIcon name="copy" size={13} color={colors.accent} />
-                      <AppText variant="caption" color={colors.accent} style={{ fontWeight: '700' }}>
-                        Copy
-                      </AppText>
-                    </Pressable>
-                  </View>
-                  <AppText selectable variant="body" style={[styles.payloadText, !isDark && { color: '#0F172A' }]}>
-                    {payload}
-                  </AppText>
-                </GlassCard>
-
-                <SectionTitle>Security diagnostics</SectionTitle>
-                <View style={styles.diagnostics}>
-                  {/* Task 6 — renamed labels + mapped values */}
-                  <Diagnostic
-                    label="HTTPS"
-                    value={result.ssl === 'Valid SSL' ? 'Protected' : 'Not secured'}
-                    icon="lock"
-                  />
-                  <Diagnostic label="Domain Age" value={result.domainAge} icon="globe" />
-                  <Diagnostic label="Redirects" value={result.redirects} icon="link" />
-                  <Diagnostic label="Blocklist" value={result.reputation} icon="shield" />
-                </View>
-
-                <GlassCard style={styles.destination}>
-                  <View style={styles.destinationHeader}>
-                    <AppIcon name="link" size={14} color={colors.accent} />
-                    <AppText variant="label" color={isDark ? colors.textMuted : 'rgba(71,85,105,0.85)'}>
-                      RESOLVED DESTINATION
-                    </AppText>
-                  </View>
-                  <AppText selectable variant="body" style={styles.destinationText}>
-                    {result.resolvedUrl || 'Not available'}
-                  </AppText>
-                </GlassCard>
-
-                {/* Task 6 — shorter action button label */}
-                <ActionButton
-                  icon={result.verdict === 'DANGEROUS' ? 'shield' : 'open'}
-                  title={result.verdict === 'DANGEROUS' ? 'Block link' : 'Open link'}
-                  onPress={() => void openPayload()}
-                />
-                <View style={styles.dismiss}>
-                  <ActionButton icon="close" title="Dismiss Preview" secondary onPress={closeResult} />
-                </View>
-              </ScrollView>
-            </GlassCard>
-          </View>
-        )}
-      </Modal>
+      <ResultSheet
+        result={result}
+        payload={payload}
+        visible={resultOpen && result !== null}
+        isDark={isDark}
+        onClose={closeResult}
+        onOpen={() => void openPayload()}
+        onCopy={() => void copyPayload()}
+      />
     </Screen>
   )
 }
 
 function DemoButton({ title, icon, tone, onPress }: { title: string; icon?: IconName; tone: Tone; onPress: () => void }) {
   return <Chip label={title} icon={icon} tone={tone} onPress={onPress} style={styles.demoButton} />
-}
-
-function Diagnostic({ label, value, icon }: { label: string; value: string; icon: IconName }) {
-  const { isDark } = useAppState()
-  return (
-    <GlassCard style={styles.diagnostic}>
-      <View style={styles.diagnosticHeader}>
-        <AppIcon name={icon} size={14} color={colors.accent} />
-        <AppText variant="caption" color={isDark ? colors.textMuted : 'rgba(71,85,105,0.85)'}>
-          {label}
-        </AppText>
-      </View>
-      <AppText variant="label" style={[styles.diagnosticValue, !isDark && { color: '#0F172A' }]}>
-        {value}
-      </AppText>
-    </GlassCard>
-  )
 }
 
 const styles = StyleSheet.create({
@@ -764,127 +653,6 @@ const styles = StyleSheet.create({
   iconButtonPressed: {
     transform: [{ scale: 0.94 }],
     opacity: 0.85,
-  },
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-  },
-  resultSheet: {
-    maxHeight: '90%',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    backgroundColor: 'rgba(12, 18, 44, 0.95)',
-  },
-  resultSheetLight: {
-    backgroundColor: 'rgba(255, 255, 255, 0.97)',
-    borderColor: 'rgba(0, 0, 0, 0.1)',
-  },
-  sheetHandle: {
-    alignSelf: 'center',
-    width: 38,
-    height: 4,
-    marginBottom: 18,
-    borderRadius: 4,
-    backgroundColor: '#545B69',
-  },
-  sheetHandleLight: {
-    backgroundColor: '#CBD5E1',
-  },
-  resultHeading: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: 14,
-  },
-  resultCopy: {
-    flex: 1,
-    gap: 7,
-  },
-  resultTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  closeButton: {
-    padding: 8,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  closeButtonLight: {
-    backgroundColor: 'rgba(0, 0, 0, 0.06)',
-  },
-  copyButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  diagnosticHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  destinationHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 6,
-  },
-  summary: {
-    marginBottom: 14,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  payloadCard: {
-    marginBottom: 18,
-    padding: 13,
-  },
-  payloadHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 9,
-  },
-  payloadText: {
-    fontFamily: 'monospace',
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  diagnostics: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 10,
-  },
-  diagnostic: {
-    width: '48%',
-    minHeight: 58,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  diagnosticValue: {
-    marginTop: 3,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  destination: {
-    gap: 7,
-    marginBottom: 16,
-    padding: 12,
-  },
-  destinationText: {
-    color: colors.accent,
-    fontFamily: 'monospace',
-    fontSize: 11,
-    lineHeight: 16,
-  },
-  dismiss: {
-    marginTop: 9,
   },
 })
 
