@@ -5,6 +5,9 @@ import type { HistoryItem, ScanResult, ScanSettings } from '@/types/api'
 
 interface AppContextValue {
   ready: boolean
+  /** True once the boot overlay is gone; heavy work (camera) waits for it so launch stays smooth. */
+  bootDone: boolean
+  markBootDone: () => void
   isDark: boolean
   toggleTheme: () => void
   settings: ScanSettings & { demoMode: boolean }
@@ -29,6 +32,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [isDark, setIsDark] = useState(true)
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [ready, setReady] = useState(false)
+  const [bootDone, setBootDone] = useState(false)
   const hasLoaded = useRef(false)
 
   useEffect(() => {
@@ -95,10 +99,11 @@ export function AppProvider({ children }: PropsWithChildren) {
     )
   }, [])
   const clearHistory = useCallback(() => setHistory([]), [])
+  const markBootDone = useCallback(() => setBootDone(true), [])
 
   const value = useMemo(
-    () => ({ ready, isDark, toggleTheme, settings, history, setSetting, setDemoMode, addHistoryItem, clearHistory }),
-    [ready, isDark, toggleTheme, settings, history, setSetting, setDemoMode, addHistoryItem, clearHistory],
+    () => ({ ready, bootDone, markBootDone, isDark, toggleTheme, settings, history, setSetting, setDemoMode, addHistoryItem, clearHistory }),
+    [ready, bootDone, markBootDone, isDark, toggleTheme, settings, history, setSetting, setDemoMode, addHistoryItem, clearHistory],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

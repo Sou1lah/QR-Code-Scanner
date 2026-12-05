@@ -38,7 +38,7 @@ export const glassSheen = {
     sheen: ['rgba(255, 255, 255, 0.07)', 'rgba(255, 255, 255, 0.01)', 'transparent'] as const,
     fill: 'rgba(255, 255, 255, 0.05)',
     border: 'rgba(255, 255, 255, 0.16)',
-    fallback: 'rgba(12, 18, 44, 0.88)',
+    fallback: 'rgba(12, 18, 44, 0.66)',
   },
   light: {
     highlight: ['rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.55)', 'rgba(255, 255, 255, 0.2)'] as const,

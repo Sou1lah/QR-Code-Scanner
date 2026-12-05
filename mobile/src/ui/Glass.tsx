@@ -39,9 +39,11 @@ export type GlassCardProps = ViewProps & {
   intensity?: number
   tone?: Tone
   rounded?: keyof typeof radius
+  /** Real-time blur. Costly on Android (re-blurs every frame), so only for floating chrome like the tab bar. */
+  live?: boolean
 }
 
-function GlassCardBase({ intensity = 45, tone, rounded = 'lg', style, children, ...rest }: GlassCardProps) {
+function GlassCardBase({ intensity = 45, tone, rounded = 'lg', live = false, style, children, ...rest }: GlassCardProps) {
   const target = useContext(TargetContext)
   const { isDark } = useAppState()
   const quality = useMemo(() => resolveGlassQuality(), [])
@@ -84,8 +86,8 @@ function GlassCardBase({ intensity = 45, tone, rounded = 'lg', style, children, 
     />
   ) : null
 
-  // Reduced quality mode (Android < 31 or missing blur target on Android)
-  if (quality === 'reduced' || (Platform.OS === 'android' && !target)) {
+  // Static frosted surface: default for cards, and for Android < 31 or a missing blur target
+  if (!live || quality === 'reduced' || (Platform.OS === 'android' && !target)) {
     return (
       <View
         {...rest}

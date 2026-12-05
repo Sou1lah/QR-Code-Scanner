@@ -9,7 +9,7 @@ const demoScenarios: Record<string, ScanResult> = {
     domainAge: '27 Years',
     redirects: 'Direct Link',
     reputation: 'Trusted',
-    resolvedUrl: 'https://apple.com/security/overview',
+    resolvedUrl: 'https://www.apple.com/',
   },
   phishing: {
     verdict: 'DANGEROUS',
@@ -34,7 +34,7 @@ const demoScenarios: Record<string, ScanResult> = {
 }
 
 export const demoPayloads = {
-  safe: 'https://apple.com/security/overview',
+  safe: 'https://www.apple.com/',
   phishing: 'http://login.paypa1-security-check.com/verify',
   wifi: 'WIFI:S:Free_Airport_WiFi;T:WPA;P:hack123;;',
 } as const
