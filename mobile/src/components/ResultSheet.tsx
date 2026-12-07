@@ -111,7 +111,7 @@ export function ResultSheet({ result, payload, visible, isDark, onClose, onOpen,
       <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close result" />
         <Animated.View
-          entering={reduced ? undefined : SlideInDown.springify().damping(20).stiffness(160)}
+          entering={reduced ? undefined : SlideInDown.duration(280)}
           style={[
             styles.sheet,
             { paddingBottom: bottom + 16, backgroundColor: isDark ? '#0B1226' : '#FFFFFF', borderColor: palette.hairline },
@@ -193,7 +193,7 @@ export function ResultSheet({ result, payload, visible, isDark, onClose, onOpen,
 function SheetLayer({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   if (Platform.OS !== 'web') {
     return (
-      <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
         {children}
       </Modal>
     )

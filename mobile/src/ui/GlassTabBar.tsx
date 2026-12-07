@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Pressable, StyleSheet, View } from 'react-native'
-import Reanimated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated'
+import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { BottomTabBarProps } from 'expo-router/tabs'
 import { AppIcon, type IconName } from './AppIcon'
@@ -35,38 +35,21 @@ const DEFAULT_TAB_ICONS: Record<string, TabIconConfig> = {
   settings: { active: 'settingsFilled', inactive: 'settings' },
 }
 
-const TAB_SPRING = {
-  damping: 28,
-  stiffness: 280,
-  mass: 1,
-  useNativeDriver: true,
-}
-
-// Water-drop slide: soft spring for position, quick stretch then wobble back for shape
-const PILL_SPRING = { damping: 17, stiffness: 190, mass: 0.9 }
+// Plain eased slide, no spring: nothing overshoots or wobbles
+const SLIDE_MS = 200
 const PILL_INSET = 6
 
 function LiquidPill({ index, count, isDark, reducedMotion }: { index: number; count: number; isDark: boolean; reducedMotion: boolean }) {
   const [barWidth, setBarWidth] = useState(0)
   const position = useSharedValue(index)
-  const stretch = useSharedValue(1)
   const tabWidth = barWidth / count
 
   useEffect(() => {
-    if (reducedMotion) {
-      position.value = index
-      return
-    }
-    position.value = withSpring(index, PILL_SPRING)
-    stretch.value = withSequence(withTiming(1.4, { duration: 130 }), withSpring(1, { damping: 9, stiffness: 160 }))
-  }, [index, reducedMotion, position, stretch])
+    position.value = reducedMotion ? index : withTiming(index, { duration: SLIDE_MS })
+  }, [index, reducedMotion, position])
 
   const pillStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: position.value * tabWidth + PILL_INSET },
-      { scaleX: stretch.value },
-      { scaleY: 1 - (stretch.value - 1) * 0.3 },
-    ],
+    transform: [{ translateX: position.value * tabWidth + PILL_INSET }],
   }))
 
   return (
@@ -179,16 +162,12 @@ function TabItem({
       return
     }
 
-    Animated.spring(anim, {
+    Animated.timing(anim, {
       toValue: focused ? 1 : 0,
-      ...TAB_SPRING,
+      duration: SLIDE_MS,
+      useNativeDriver: true,
     }).start()
   }, [focused, anim, reducedMotion])
-
-  const iconScale = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 1.14],
-  })
 
   const activeOpacity = anim.interpolate({
     inputRange: [0, 1],
@@ -210,10 +189,7 @@ function TabItem({
       <Animated.View
         style={[
           styles.iconWrap,
-          {
-            opacity: activeOpacity,
-            transform: [{ scale: iconScale }],
-          },
+          { opacity: activeOpacity },
         ]}
       >
         <AppIcon
